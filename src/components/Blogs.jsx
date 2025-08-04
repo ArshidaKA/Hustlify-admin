@@ -1,21 +1,32 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchBlogs } from "../api/blogApi";
+import { fetchBlogs, deleteBlog } from "../api/blogApi";
 
 const Blogs = () => {
   const [blogs, setBlogs] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const getBlogs = async () => {
-      try {
-        const { data } = await fetchBlogs();
-        setBlogs(data);
-      } catch (error) {
-        console.error("Failed to fetch blogs:", error);
-      }
-    };
+  const getBlogs = async () => {
+    try {
+      const { data } = await fetchBlogs();
+      setBlogs(data);
+    } catch (error) {
+      console.error("Failed to fetch blogs:", error);
+    }
+  };
 
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this blog?")) return;
+    try {
+      await deleteBlog(id);
+      setBlogs((prev) => prev.filter((blog) => blog._id !== id));
+    } catch (error) {
+      alert("Failed to delete blog");
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
     getBlogs();
   }, []);
 
@@ -40,6 +51,7 @@ const Blogs = () => {
               <th className="py-3 px-4 text-left">Quote</th>
               <th className="py-3 px-4 text-left">Content</th>
               <th className="py-3 px-4 text-left">Created At</th>
+              <th className="py-3 px-4 text-left">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -67,11 +79,25 @@ const Blogs = () => {
                 <td className="py-3 px-4 text-sm text-gray-500">
                   {new Date(blog.createdAt).toLocaleDateString()}
                 </td>
+                <td className="py-3 px-4 space-x-2">
+                  <button
+                    onClick={() => navigate(`/admin/edit-blog/${blog._id}`)}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(blog._id)}
+                    className="text-red-600 hover:underline"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
             {blogs.length === 0 && (
               <tr>
-                <td colSpan="5" className="py-6 px-4 text-center text-gray-500">
+                <td colSpan="6" className="py-6 px-4 text-center text-gray-500">
                   No blogs available.
                 </td>
               </tr>
